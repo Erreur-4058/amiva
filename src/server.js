@@ -43,6 +43,7 @@ const sendPage = (fichier) => (_req, res) => {
 
 app.get('/', sendPage('index.html'));
 app.get('/login', sendPage('login.html'));
+app.get('/connexion', sendPage('login.html'));
 
 // Entité A : Agences
 app.get('/agences', sendPage('agences.html'));
@@ -73,9 +74,9 @@ app.use('/api/*', (_req, res) => {
   res.status(404).json({ erreur: 'Route API introuvable.' });
 });
 
-// Redirection propre pour toute autre page inconnue (évite les pages blanches)
+// Page 404 propre avec barre de navigation (évite les pages blanches)
 app.use((_req, res) => {
-  res.status(404).sendFile(path.join(publicDir, 'index.html'));
+  res.status(404).sendFile(path.join(publicDir, '404.html'));
 });
 
 // Middleware global de gestion d'erreurs Express

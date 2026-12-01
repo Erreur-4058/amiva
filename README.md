@@ -31,7 +31,7 @@ L'application repose sur une architecture modulaire multi-pages en HTML/CSS/JS a
 Depuis un clone vierge du dépôt, exécutez les commandes suivantes étape par étape :
 
 ```Shell
-git clone <url-du-depot>
+git clone https://github.com/Erreur-4058/amiva.git
 cd amiva
 cp .env.example .env
 docker compose up -d

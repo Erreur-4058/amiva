@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page introuvable (404) — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <section class="card card-sable" style="max-width: 640px; margin: 2rem auto; text-align: center;">
+      <span class="badge badge-or" style="margin: 0 auto;">Erreur 404</span>
+      <h1 style="margin: 0.5rem 0;">Page introuvable</h1>
+      <p class="card-meta">
+        La ressource demandée n'existe pas ou a été déplacée.
+      </p>
+      <div class="inline-actions" style="justify-content: center; margin-top: 1rem;">
+        <a href="/" class="btn btn-primary">Retour à l'accueil</a>
+        <a href="/biens" class="btn btn-secondary">Voir les biens</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initLayout } from '/js/common.js';
+    initLayout('');
+  </script>
+</body>
+</html>

@@ -236,6 +236,18 @@ a:hover {
   gap: 1.25rem;
 }
 
+.grid-2-1 {
+  grid-template-columns: 2fr 1fr;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .grid,
+  .grid-2-1 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .card {
   background-color: var(--bg-surface);
   border: 1px solid var(--bordure);

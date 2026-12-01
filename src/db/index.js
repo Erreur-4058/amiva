@@ -18,7 +18,7 @@ export const pool = mysql.createPool({
   uri: DATABASE_URL,
   allowPublicKeyRetrieval: true,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: 30,
   queueLimit: 0,
 });
 

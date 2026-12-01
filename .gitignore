@@ -1,3 +1,10 @@
 node_modules/
 .env
 drizzle/
+
+message.txt
+test-results
+playwright-report
+tests/e2e
+playwright.config.js
+readme web.md
