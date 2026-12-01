@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Détail Agence — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="/agences">&larr; Retour à la liste des agences</a></div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div id="contenu-agence">
+      <p class="card-meta">Chargement de l'agence...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      getIdFromPath,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('agences');
+    afficherBandeauLectureSeule();
+
+    const agenceId = getIdFromPath(2);
+
+    async function chargerDetail() {
+      const conteneur = document.getElementById('contenu-agence');
+      if (!agenceId) {
+        conteneur.innerHTML = '<div class="alert alert-erreur">Identifiant agence invalide.</div>';
+        return;
+      }
+
+      try {
+        const ag = await apiFetch(`/api/agences/${agenceId}`);
+        conteneur.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1>${escapeHtml(ag.nom)}</h1>
+              <p class="page-subtitle">${escapeHtml(ag.ville)} · ${escapeHtml(ag.email)} · ${escapeHtml(ag.telephone)}</p>
+            </div>
+            <div class="inline-actions">
+              <a href="/agences/${ag.id}/biens" class="btn btn-secondary">Page dédiée aux biens (${ag.biens.length})</a>
+              <a href="/agences/${ag.id}/modifier" class="btn btn-primary">Modifier</a>
+              <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
+            </div>
+          </div>
+
+          <h2 class="section-title">Biens immobiliers de cette agence (tri alphabétique)</h2>
+          <div class="grid">
+            ${
+              ag.biens.length === 0
+                ? '<div class="card card-sable"><p>Aucun bien rattaché à cette agence.</p></div>'
+                : ag.biens
+                    .map(
+                      (b) => `
+                  <article class="card">
+                    <div class="inline-actions" style="justify-content: space-between;">
+                      <span class="badge ${badgeStatutBien(b.statut)}">${escapeHtml(b.statut)}</span>
+                      ${b.mis_en_avant ? '<span class="badge badge-or">Mis en avant</span>' : ''}
+                    </div>
+                    <h3 class="card-title">
+                      <a href="/biens/${b.id}">${escapeHtml(b.titre)}</a>
+                    </h3>
+                    <p class="card-meta">${escapeHtml(b.description)}</p>
+                    <div class="card-footer">
+                      <span class="prix">${formatPrix(b.prix)}</span>
+                      <a href="/biens/${b.id}" class="btn btn-secondary btn-sm">Voir le bien</a>
+                    </div>
+                  </article>
+                `
+                    )
+                    .join('')
+            }
+          </div>
+        `;
+
+        document.getElementById('btn-supprimer').addEventListener('click', async () => {
+          if (!confirm(`Supprimer l'agence "${ag.nom}" et tous ses biens associés ?`)) return;
+          try {
+            await apiFetch(`/api/agences/${ag.id}`, { method: 'DELETE' });
+            window.location.href = '/agences';
+          } catch (err) {
+            afficherMessage(err.message, 'erreur');
+          }
+        });
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerDetail();
+  </script>
+</body>
+</html>

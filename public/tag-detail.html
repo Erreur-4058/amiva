@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Détail Tag — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="/tags">&larr; Retour à la liste des tags</a></div>
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+    <div id="contenu-tag">
+      <p class="card-meta">Chargement du tag...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      getIdFromPath,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('tags');
+    afficherBandeauLectureSeule();
+
+    const tagId = getIdFromPath(2);
+
+    async function chargerDetail() {
+      const conteneur = document.getElementById('contenu-tag');
+      if (!tagId) {
+        conteneur.innerHTML = '<div class="alert alert-erreur">Identifiant tag invalide.</div>';
+        return;
+      }
+
+      try {
+        const tag = await apiFetch(`/api/tags/${tagId}`);
+        conteneur.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1>Tag : ${escapeHtml(tag.label)}</h1>
+              <p class="page-subtitle">
+                Navigabilité N-N : tous les biens associés à ce tag, triés par ordre alphabétique.
+              </p>
+            </div>
+            <span class="badge badge-or">${tag.biens.length} bien(s) associé(s)</span>
+          </div>
+
+          <div class="grid">
+            ${
+              tag.biens.length === 0
+                ? '<div class="card card-sable"><p>Aucun bien n’est actuellement associé à ce tag.</p></div>'
+                : tag.biens
+                    .map(
+                      (b) => `
+                  <article class="card">
+                    <span class="badge ${badgeStatutBien(b.statut)}">${escapeHtml(b.statut)}</span>
+                    <h2 class="card-title"><a href="/biens/${b.id}">${escapeHtml(b.titre)}</a></h2>
+                    <div class="card-meta">
+                      Agence :
+                      ${
+                        b.agence
+                          ? `<a href="/agences/${b.agence.id}">${escapeHtml(b.agence.nom)}</a>`
+                          : 'Inconnue'
+                      }
+                    </div>
+                    <p>${escapeHtml(b.description)}</p>
+                    <div class="card-footer">
+                      <span class="prix">${formatPrix(b.prix)}</span>
+                      <a href="/biens/${b.id}" class="btn btn-secondary btn-sm">Voir le bien</a>
+                    </div>
+                  </article>
+                `
+                    )
+                    .join('')
+            }
+          </div>
+        `;
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerDetail();
+  </script>
+</body>
+</html>

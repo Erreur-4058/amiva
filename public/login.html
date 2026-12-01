@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connexion — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Connexion à l'espace professionnel</h1>
+        <p class="page-subtitle">
+          Authentification JWT reliée à la table <code>utilisateurs</code> pour débloquer la création et l'édition.
+        </p>
+      </div>
+    </div>
+
+    <div id="feedback"></div>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+      <section class="form-card">
+        <form id="login-form">
+          <div class="form-group">
+            <label for="email">Adresse email</label>
+            <input type="email" id="email" class="form-control" required placeholder="ex: admin@amiva.fr" />
+          </div>
+          <div class="form-group">
+            <label for="mot_de_passe">Mot de passe</label>
+            <input type="password" id="mot_de_passe" class="form-control" required placeholder="••••••••" />
+          </div>
+          <button type="submit" class="btn btn-primary">Se connecter</button>
+        </form>
+      </section>
+
+      <aside class="card card-sable">
+        <h2 class="card-title">Comptes de démonstration</h2>
+        <p class="card-meta">
+          Utilisez ces boutons de remplissage rapide pour tester l'application lors de la démonstration.
+        </p>
+        <div class="card">
+          <strong>Compte Administrateur AMIVA</strong>
+          <span class="card-meta"><code>admin@amiva.fr</code> / <code>admin123</code></span>
+          <button type="button" id="fill-admin" class="btn btn-secondary btn-sm">
+            Remplir compte Admin
+          </button>
+        </div>
+        <div class="card">
+          <strong>Compte Agence Partenaire</strong>
+          <span class="card-meta"><code>agence@amiva.fr</code> / <code>agence123</code></span>
+          <button type="button" id="fill-agence" class="btn btn-secondary btn-sm">
+            Remplir compte Agence
+          </button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      enregistrerSession,
+      afficherMessage,
+    } from '/js/common.js';
+
+    initLayout('login');
+
+    const emailInput = document.getElementById('email');
+    const passInput = document.getElementById('mot_de_passe');
+
+    document.getElementById('fill-admin').addEventListener('click', () => {
+      emailInput.value = 'admin@amiva.fr';
+      passInput.value = 'admin123';
+    });
+
+    document.getElementById('fill-agence').addEventListener('click', () => {
+      emailInput.value = 'agence@amiva.fr';
+      passInput.value = 'agence123';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const data = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            mot_de_passe: passInput.value,
+          }),
+        });
+        enregistrerSession(data.token, data.utilisateur);
+        afficherMessage(`Bienvenue ${data.utilisateur.nom} ! Redirection...`, 'succes');
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 600);
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    });
+  </script>
+</body>
+</html>

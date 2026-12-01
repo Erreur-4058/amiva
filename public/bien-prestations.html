@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prestations du Bien — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div id="breadcrumb" class="breadcrumb"><a href="/biens">&larr; Biens</a></div>
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div id="entete-bien"></div>
+
+    <div class="grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+      <section class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Service Atelier IA</th>
+              <th>Tarif</th>
+              <th>Statut</th>
+              <th>Faire évoluer</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-prestations">
+            <tr><td colspan="4">Chargement...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Commander une prestation</h2>
+        <form id="form-prestation">
+          <div class="form-group">
+            <label for="type_service">Type de service</label>
+            <select id="type_service" class="form-control">
+              <option value="Valorisation photographique">Valorisation photographique (80 €)</option>
+              <option value="Mise en scène virtuelle">Mise en scène virtuelle (140 €)</option>
+              <option value="Création vidéo IA (100€)">Création vidéo IA (100€)</option>
+              <option value="Contenus réseaux sociaux">Contenus réseaux sociaux (90 €)</option>
+              <option value="Pack relance visuelle">Pack relance visuelle (220 €)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Lancer la commande</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutCommande,
+      getIdFromPath,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('atelier-ia');
+    afficherBandeauLectureSeule();
+
+    const bienId = getIdFromPath(2);
+    const STATUTS = ['En attente', 'En cours IA', 'Contrôle humain', 'Livré'];
+
+    async function charger() {
+      try {
+        const bien = await apiFetch(`/api/biens/${bienId}`);
+        document.getElementById('breadcrumb').innerHTML = `
+          <a href="/biens">Biens</a> &rsaquo;
+          <a href="/biens/${bien.id}">${escapeHtml(bien.titre)}</a> &rsaquo;
+          Prestations IA
+        `;
+
+        document.getElementById('entete-bien').innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1>Prestations IA — ${escapeHtml(bien.titre)}</h1>
+              <p class="page-subtitle">
+                Suivi de production : En attente &rarr; En cours IA &rarr; Contrôle humain &rarr; Livré.
+              </p>
+            </div>
+            <a href="/atelier-ia" class="btn btn-secondary">Voir tout l'Atelier IA</a>
+          </div>
+        `;
+
+        const tbody = document.getElementById('tbody-prestations');
+        if (bien.prestations.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="4">Aucune prestation commandée pour ce bien.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = bien.prestations
+          .map(
+            (p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.type_service)}</strong></td>
+            <td>${formatPrix(p.prix)}</td>
+            <td><span class="badge ${badgeStatutCommande(p.statut_commande)}">${escapeHtml(p.statut_commande)}</span></td>
+            <td>
+              <select class="form-control select-statut" data-id="${p.id}" style="max-width: 180px;">
+                ${STATUTS.map(
+                  (s) =>
+                    `<option value="${s}" ${s === p.statut_commande ? 'selected' : ''}>${s}</option>`
+                ).join('')}
+              </select>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.select-statut').forEach((sel) => {
+          sel.addEventListener('change', async () => {
+            try {
+              await apiFetch(`/api/prestations/${sel.dataset.id}/statut`, {
+                method: 'PATCH',
+                body: JSON.stringify({ statut_commande: sel.value }),
+              });
+              afficherMessage('Statut de la prestation mis à jour.', 'succes');
+              charger();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+              charger();
+            }
+          });
+        });
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    }
+
+    document
+      .getElementById('form-prestation')
+      .addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await apiFetch('/api/prestations', {
+            method: 'POST',
+            body: JSON.stringify({
+              bien_id: bienId,
+              type_service: document.getElementById('type_service').value,
+            }),
+          });
+          afficherMessage('Commande ajoutée à l’Atelier IA.', 'succes');
+          charger();
+        } catch (err) {
+          afficherMessage(err.message, 'erreur');
+        }
+      });
+
+    charger();
+  </script>
+</body>
+</html>

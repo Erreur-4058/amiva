@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulaire Agence — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="/agences">&larr; Retour à la liste des agences</a></div>
+
+    <div class="page-header">
+      <div>
+        <h1 id="form-titre">Nouvelle agence</h1>
+        <p class="page-subtitle">Renseignez les coordonnées de l'agence immobilière partenaire.</p>
+      </div>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <form id="agence-form" class="form-card">
+      <div class="form-group">
+        <label for="nom">Nom de l'agence</label>
+        <input type="text" id="nom" class="form-control" required placeholder="ex: Bellecour Immobilier" />
+      </div>
+      <div class="form-group">
+        <label for="email">Email de contact</label>
+        <input type="email" id="email" class="form-control" required placeholder="contact@agence.fr" />
+      </div>
+      <div class="form-group">
+        <label for="telephone">Téléphone</label>
+        <input type="text" id="telephone" class="form-control" required placeholder="04 78 00 00 00" />
+      </div>
+      <div class="form-group">
+        <label for="ville">Ville / Arrondissement</label>
+        <input type="text" id="ville" class="form-control" required placeholder="Lyon 2e" />
+      </div>
+      <div class="inline-actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">Enregistrer</button>
+        <a href="/agences" class="btn btn-secondary">Annuler</a>
+      </div>
+    </form>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      getIdFromPath,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('agences');
+    afficherBandeauLectureSeule();
+
+    const agenceId = window.location.pathname.includes('/modifier')
+      ? getIdFromPath(2)
+      : null;
+
+    if (agenceId) {
+      document.getElementById('form-titre').textContent = "Modifier l'agence";
+      document.getElementById('btn-submit').textContent = 'Mettre à jour';
+
+      apiFetch(`/api/agences/${agenceId}`)
+        .then((ag) => {
+          document.getElementById('nom').value = ag.nom;
+          document.getElementById('email').value = ag.email;
+          document.getElementById('telephone').value = ag.telephone;
+          document.getElementById('ville').value = ag.ville;
+        })
+        .catch((err) => afficherMessage(err.message, 'erreur'));
+    }
+
+    document.getElementById('agence-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nom: document.getElementById('nom').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        telephone: document.getElementById('telephone').value.trim(),
+        ville: document.getElementById('ville').value.trim(),
+      };
+
+      try {
+        if (agenceId) {
+          await apiFetch(`/api/agences/${agenceId}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          window.location.href = `/agences/${agenceId}`;
+        } else {
+          const cree = await apiFetch('/api/agences', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          window.location.href = `/agences/${cree.id}`;
+        }
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Détail du Bien — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="/biens">&larr; Retour à la liste des biens</a></div>
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+    <div id="contenu-bien">
+      <p class="card-meta">Chargement du bien immobilier...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      badgeStatutCommande,
+      getIdFromPath,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+      estConnecte,
+    } from '/js/common.js';
+
+    initLayout('biens');
+    afficherBandeauLectureSeule();
+
+    const bienId = getIdFromPath(2);
+
+    async function chargerDetail() {
+      const conteneur = document.getElementById('contenu-bien');
+      if (!bienId) {
+        conteneur.innerHTML = '<div class="alert alert-erreur">Identifiant bien invalide.</div>';
+        return;
+      }
+
+      try {
+        const [bien, tousTags] = await Promise.all([
+          apiFetch(`/api/biens/${bienId}`),
+          apiFetch('/api/tags'),
+        ]);
+
+        const tagIdsPresents = new Set((bien.tags || []).map((t) => t.id));
+        const tagsDisponibles = tousTags.filter((t) => !tagIdsPresents.has(t.id));
+
+        conteneur.innerHTML = `
+          <div class="page-header">
+            <div>
+              <div class="inline-actions" style="margin-bottom: 0.4rem;">
+                <span class="badge ${badgeStatutBien(bien.statut)}">${escapeHtml(bien.statut)}</span>
+                ${bien.mis_en_avant ? '<span class="badge badge-or">Mis en avant</span>' : '<span class="badge badge-neutre">Standard</span>'}
+              </div>
+              <h1>${escapeHtml(bien.titre)}</h1>
+              <p class="page-subtitle">
+                Prix : <strong class="prix">${formatPrix(bien.prix)}</strong> ·
+                Agence :
+                ${
+                  bien.agence
+                    ? `<a href="/agences/${bien.agence.id}"><strong>${escapeHtml(bien.agence.nom)}</strong> (${escapeHtml(bien.agence.ville)})</a>`
+                    : 'Non renseignée'
+                }
+              </p>
+            </div>
+            <div class="inline-actions">
+              <button type="button" id="btn-toggle-vedette" class="btn btn-secondary">
+                ${bien.mis_en_avant ? 'Retirer de la mise en avant' : 'Mettre en avant'}
+              </button>
+              <a href="/biens/${bien.id}/modifier" class="btn btn-primary">Modifier</a>
+              <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
+            </div>
+          </div>
+
+          <section class="card" style="margin-bottom: 1.5rem;">
+            <h2 class="card-title">Description du bien</h2>
+            <p style="margin: 0;">${escapeHtml(bien.description)}</p>
+          </section>
+
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+            <section class="card">
+              <h2 class="card-title">Tags associés (Relation N-N)</h2>
+              <div class="tags-list" id="liste-tags-bien">
+                ${
+                  bien.tags.length === 0
+                    ? '<span class="card-meta">Aucun tag associé.</span>'
+                    : bien.tags
+                        .map(
+                          (t) => `
+                    <span class="tag-chip">
+                      <a href="/tags/${t.id}">${escapeHtml(t.label)}</a>
+                      ${
+                        estConnecte()
+                          ? `<button type="button" class="tag-remove" data-tag-id="${t.id}" title="Retirer ce tag">&times;</button>`
+                          : ''
+                      }
+                    </span>
+                  `
+                        )
+                        .join('')
+                }
+              </div>
+
+              ${
+                tagsDisponibles.length > 0
+                  ? `
+                <form id="form-ajout-tag" class="inline-actions" style="margin-top: 0.75rem;">
+                  <select id="select-tag" class="form-control" style="max-width: 220px;">
+                    ${tagsDisponibles
+                      .map((t) => `<option value="${t.id}">${escapeHtml(t.label)}</option>`)
+                      .join('')}
+                  </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">+ Ajouter ce tag</button>
+                </form>
+              `
+                  : '<p class="card-meta" style="margin-top: 0.5rem;">Tous les tags disponibles sont déjà associés.</p>'
+              }
+            </section>
+
+            <section class="card">
+              <div class="inline-actions" style="justify-content: space-between;">
+                <h2 class="card-title">Prestations Atelier IA (Relation 1-N)</h2>
+                <a href="/biens/${bien.id}/prestations" class="btn btn-primary btn-sm">Gérer / Commander</a>
+              </div>
+              ${
+                bien.prestations.length === 0
+                  ? '<p class="card-meta">Aucune prestation IA commandée pour ce bien.</p>'
+                  : `
+                <ul style="padding-left: 1.1rem; margin: 0.4rem 0;">
+                  ${bien.prestations
+                    .map(
+                      (p) => `
+                    <li style="margin-bottom: 0.45rem;">
+                      <a href="/biens/${bien.id}/prestations"><strong>${escapeHtml(p.type_service)}</strong></a>
+                      (${formatPrix(p.prix)}) —
+                      <span class="badge ${badgeStatutCommande(p.statut_commande)}">${escapeHtml(p.statut_commande)}</span>
+                    </li>
+                  `
+                    )
+                    .join('')}
+                </ul>
+              `
+              }
+            </section>
+          </div>
+        `;
+
+        document
+          .getElementById('btn-toggle-vedette')
+          .addEventListener('click', async () => {
+            try {
+              await apiFetch(`/api/biens/${bien.id}/mise-en-avant`, {
+                method: 'PATCH',
+              });
+              afficherMessage('Mise en avant mise à jour.', 'succes');
+              chargerDetail();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+
+        document
+          .getElementById('btn-supprimer')
+          .addEventListener('click', async () => {
+            if (!confirm(`Supprimer définitivement le bien "${bien.titre}" ?`)) return;
+            try {
+              await apiFetch(`/api/biens/${bien.id}`, { method: 'DELETE' });
+              window.location.href = '/biens';
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+
+        const formAjoutTag = document.getElementById('form-ajout-tag');
+        if (formAjoutTag) {
+          formAjoutTag.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tagId = Number(document.getElementById('select-tag').value);
+            try {
+              await apiFetch(`/api/biens/${bien.id}/tags`, {
+                method: 'POST',
+                body: JSON.stringify({ tag_id: tagId }),
+              });
+              afficherMessage('Tag associé au bien.', 'succes');
+              chargerDetail();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+        }
+
+        document.querySelectorAll('.tag-remove').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await apiFetch(`/api/biens/${bien.id}/tags/${btn.dataset.tagId}`, {
+                method: 'DELETE',
+              });
+              afficherMessage('Tag dissocié du bien.', 'succes');
+              chargerDetail();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+        });
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerDetail();
+  </script>
+</body>
+</html>

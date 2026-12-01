@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agences partenaires — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Agences immobilières (Entité A)</h1>
+        <p class="page-subtitle">Liste complète triée par ordre alphabétique sur le nom.</p>
+      </div>
+      <a href="/agences/nouveau" class="btn btn-primary">+ Nouvelle agence</a>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div id="liste-agences" class="grid">
+      <p class="card-meta">Chargement des agences...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('agences');
+    afficherBandeauLectureSeule();
+
+    async function chargerAgences() {
+      const conteneur = document.getElementById('liste-agences');
+      try {
+        const agences = await apiFetch('/api/agences');
+        if (agences.length === 0) {
+          conteneur.innerHTML = '<div class="card"><p>Aucune agence enregistrée.</p></div>';
+          return;
+        }
+
+        conteneur.innerHTML = agences
+          .map(
+            (ag) => `
+          <article class="card">
+            <h2 class="card-title">
+              <a href="/agences/${ag.id}">${escapeHtml(ag.nom)}</a>
+            </h2>
+            <div class="card-meta">Ville : <strong>${escapeHtml(ag.ville)}</strong></div>
+            <div class="card-meta">Email : ${escapeHtml(ag.email)}</div>
+            <div class="card-meta">Téléphone : ${escapeHtml(ag.telephone)}</div>
+            <div class="card-footer">
+              <span class="badge badge-neutre">${ag.nombre_biens} bien(s)</span>
+              <div class="inline-actions">
+                <a href="/agences/${ag.id}" class="btn btn-secondary btn-sm">Détails</a>
+                <a href="/agences/${ag.id}/biens" class="btn btn-primary btn-sm">Voir les biens</a>
+              </div>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerAgences();
+  </script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMIVA — Valorisation digitale immobilière B2B</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <section class="hero">
+      <span class="hero-tag">Plateforme B2B · Lyon &amp; Métropole</span>
+      <h1>AMIVA — Valoriser sans tromper</h1>
+      <p>
+        Atelier de valorisation digitale par intelligence artificielle et contrôle humain dédié aux agences immobilières.
+        Transformez vos biens vides, sombres ou à rénover grâce à la valorisation photo, au home staging virtuel et à la vidéo IA à 100&nbsp;€.
+      </p>
+      <div class="hero-actions">
+        <a href="/biens" class="btn btn-primary">Explorer tous les biens</a>
+        <a href="/atelier-ia" class="btn btn-outline-light">Accéder à l'Atelier IA</a>
+        <a href="/schema" class="btn btn-outline-light">Architecture &amp; Schéma MCD</a>
+      </div>
+    </section>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div class="page-header">
+      <div>
+        <h1>Biens mis en avant</h1>
+        <p class="page-subtitle">
+          Sélection dynamique depuis MySQL (<code>mis_en_avant = true</code>), triée par ordre alphabétique.
+        </p>
+      </div>
+      <a href="/biens" class="btn btn-secondary">Gérer la mise en avant depuis les biens</a>
+    </div>
+
+    <div id="biens-vedettes" class="grid">
+      <p class="card-meta">Chargement des biens mis en avant...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+      estConnecte,
+    } from '/js/common.js';
+
+    initLayout('accueil');
+    afficherBandeauLectureSeule();
+
+    async function chargerBiensMisEnAvant() {
+      const conteneur = document.getElementById('biens-vedettes');
+      try {
+        const biens = await apiFetch('/api/biens?mis_en_avant=true');
+        if (biens.length === 0) {
+          conteneur.innerHTML = `
+            <div class="card card-sable">
+              <p>Aucun bien n'est actuellement mis en avant.</p>
+              <a href="/biens" class="btn btn-primary btn-sm">Choisir un bien à mettre en avant</a>
+            </div>
+          `;
+          return;
+        }
+
+        conteneur.innerHTML = biens
+          .map(
+            (bien) => `
+          <article class="card">
+            <div class="inline-actions" style="justify-content: space-between;">
+              <span class="badge badge-or">Mis en avant</span>
+              <span class="badge ${badgeStatutBien(bien.statut)}">${escapeHtml(bien.statut)}</span>
+            </div>
+            <h2 class="card-title">
+              <a href="/biens/${bien.id}">${escapeHtml(bien.titre)}</a>
+            </h2>
+            <div class="card-meta">
+              Agence :
+              ${
+                bien.agence
+                  ? `<a href="/agences/${bien.agence.id}">${escapeHtml(bien.agence.nom)}</a>`
+                  : 'Non renseignée'
+              }
+            </div>
+            <p>${escapeHtml(bien.description)}</p>
+            <div class="tags-list">
+              ${(bien.tags || [])
+                .map(
+                  (t) =>
+                    `<a href="/tags/${t.id}" class="tag-chip">${escapeHtml(t.label)}</a>`
+                )
+                .join('')}
+            </div>
+            <div class="card-footer">
+              <span class="prix">${formatPrix(bien.prix)}</span>
+              <div class="inline-actions">
+                <a href="/biens/${bien.id}" class="btn btn-secondary btn-sm">Détail</a>
+                ${
+                  estConnecte()
+                    ? `<button type="button" class="btn btn-danger btn-sm btn-retirer" data-id="${bien.id}">Retirer</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.btn-retirer').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await apiFetch(`/api/biens/${btn.dataset.id}/mise-en-avant`, {
+                method: 'PATCH',
+                body: JSON.stringify({ mis_en_avant: false }),
+              });
+              afficherMessage('Bien retiré de la mise en avant.', 'succes');
+              chargerBiensMisEnAvant();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+        });
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerBiensMisEnAvant();
+  </script>
+</body>
+</html>

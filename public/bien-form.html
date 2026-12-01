@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulaire Bien — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="breadcrumb"><a href="/biens">&larr; Retour à la liste des biens</a></div>
+
+    <div class="page-header">
+      <div>
+        <h1 id="form-titre">Nouveau bien immobilier</h1>
+        <p class="page-subtitle">Associez le bien à son agence propriétaire et à ses tags métier.</p>
+      </div>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <form id="bien-form" class="form-card">
+      <div class="form-group">
+        <label for="titre">Titre du bien</label>
+        <input type="text" id="titre" class="form-control" required placeholder="ex: Loft Lumineux Confluence" />
+      </div>
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" class="form-control" rows="4" required></textarea>
+      </div>
+      <div class="form-group">
+        <label for="prix">Prix (EUR)</label>
+        <input type="number" id="prix" class="form-control" min="0" required placeholder="450000" />
+      </div>
+      <div class="form-group">
+        <label for="statut">Statut de commercialisation</label>
+        <select id="statut" class="form-control">
+          <option value="En vente">En vente</option>
+          <option value="Sous compromis">Sous compromis</option>
+          <option value="Vendu">Vendu</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="agence_id">Agence propriétaire (Relation 1-N)</label>
+        <select id="agence_id" class="form-control" required></select>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-item" style="width: fit-content;">
+          <input type="checkbox" id="mis_en_avant" />
+          Mettre ce bien en avant sur la page d'accueil
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tags associés (Relation N-N)</label>
+        <div id="tags-checkboxes" class="checkbox-grid"></div>
+      </div>
+      <div class="inline-actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">Enregistrer</button>
+        <a href="/biens" class="btn btn-secondary">Annuler</a>
+      </div>
+    </form>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      getIdFromPath,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('biens');
+    afficherBandeauLectureSeule();
+
+    const bienId = window.location.pathname.includes('/modifier')
+      ? getIdFromPath(2)
+      : null;
+
+    const params = new URLSearchParams(window.location.search);
+    const preselectedAgenceId = params.get('agence_id');
+
+    async function initialiserFormulaire() {
+      try {
+        const [agences, tags] = await Promise.all([
+          apiFetch('/api/agences'),
+          apiFetch('/api/tags'),
+        ]);
+
+        const selectAgence = document.getElementById('agence_id');
+        selectAgence.innerHTML = agences
+          .map(
+            (a) =>
+              `<option value="${a.id}">${escapeHtml(a.nom)} (${escapeHtml(a.ville)})</option>`
+          )
+          .join('');
+
+        if (preselectedAgenceId) {
+          selectAgence.value = preselectedAgenceId;
+        }
+
+        const tagsContainer = document.getElementById('tags-checkboxes');
+        tagsContainer.innerHTML = tags
+          .map(
+            (t) => `
+          <label class="checkbox-item">
+            <input type="checkbox" name="tags" value="${t.id}" />
+            ${escapeHtml(t.label)}
+          </label>
+        `
+          )
+          .join('');
+
+        if (bienId) {
+          document.getElementById('form-titre').textContent = 'Modifier le bien';
+          document.getElementById('btn-submit').textContent = 'Mettre à jour';
+
+          const bien = await apiFetch(`/api/biens/${bienId}`);
+          document.getElementById('titre').value = bien.titre;
+          document.getElementById('description').value = bien.description;
+          document.getElementById('prix').value = bien.prix;
+          document.getElementById('statut').value = bien.statut;
+          document.getElementById('agence_id').value = String(bien.agence_id);
+          document.getElementById('mis_en_avant').checked = Boolean(bien.mis_en_avant);
+
+          const tagIdsActifs = new Set((bien.tags || []).map((t) => t.id));
+          document.querySelectorAll('input[name="tags"]').forEach((cb) => {
+            cb.checked = tagIdsActifs.has(Number(cb.value));
+          });
+        }
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    }
+
+    document.getElementById('bien-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tagIds = Array.from(
+        document.querySelectorAll('input[name="tags"]:checked')
+      ).map((cb) => Number(cb.value));
+
+      const payload = {
+        titre: document.getElementById('titre').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        prix: Number(document.getElementById('prix').value),
+        statut: document.getElementById('statut').value,
+        agence_id: Number(document.getElementById('agence_id').value),
+        mis_en_avant: document.getElementById('mis_en_avant').checked,
+        tagIds,
+      };
+
+      try {
+        if (bienId) {
+          await apiFetch(`/api/biens/${bienId}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          window.location.href = `/biens/${bienId}`;
+        } else {
+          const cree = await apiFetch('/api/biens', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          window.location.href = `/biens/${cree.id}`;
+        }
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    });
+
+    initialiserFormulaire();
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biens immobiliers — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Biens immobiliers (Entité B)</h1>
+        <p class="page-subtitle">Liste complète triée par ordre alphabétique sur le titre.</p>
+      </div>
+      <a href="/biens/nouveau" class="btn btn-primary">+ Nouveau bien</a>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div id="liste-biens" class="grid">
+      <p class="card-meta">Chargement des biens...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+      estConnecte,
+    } from '/js/common.js';
+
+    initLayout('biens');
+    afficherBandeauLectureSeule();
+
+    async function chargerBiens() {
+      const conteneur = document.getElementById('liste-biens');
+      try {
+        const biens = await apiFetch('/api/biens');
+        if (biens.length === 0) {
+          conteneur.innerHTML = '<div class="card"><p>Aucun bien enregistré.</p></div>';
+          return;
+        }
+
+        conteneur.innerHTML = biens
+          .map(
+            (b) => `
+          <article class="card">
+            <div class="inline-actions" style="justify-content: space-between;">
+              <span class="badge ${badgeStatutBien(b.statut)}">${escapeHtml(b.statut)}</span>
+              ${b.mis_en_avant ? '<span class="badge badge-or">Mis en avant</span>' : ''}
+            </div>
+            <h2 class="card-title"><a href="/biens/${b.id}">${escapeHtml(b.titre)}</a></h2>
+            <div class="card-meta">
+              Agence :
+              ${
+                b.agence
+                  ? `<a href="/agences/${b.agence.id}">${escapeHtml(b.agence.nom)}</a>`
+                  : 'Inconnue'
+              }
+            </div>
+            <p>${escapeHtml(b.description)}</p>
+            <div class="tags-list">
+              ${(b.tags || [])
+                .map(
+                  (t) =>
+                    `<a href="/tags/${t.id}" class="tag-chip">${escapeHtml(t.label)}</a>`
+                )
+                .join('')}
+            </div>
+            <div class="card-footer">
+              <span class="prix">${formatPrix(b.prix)}</span>
+              <div class="inline-actions">
+                ${
+                  estConnecte()
+                    ? `<button type="button" class="btn btn-secondary btn-sm btn-vedette" data-id="${b.id}">
+                        ${b.mis_en_avant ? 'Retirer vedette' : 'Mettre en avant'}
+                      </button>`
+                    : ''
+                }
+                <a href="/biens/${b.id}" class="btn btn-primary btn-sm">Détail</a>
+              </div>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.btn-vedette').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await apiFetch(`/api/biens/${btn.dataset.id}/mise-en-avant`, {
+                method: 'PATCH',
+              });
+              afficherMessage('Statut de mise en avant mis à jour.', 'succes');
+              chargerBiens();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+            }
+          });
+        });
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    chargerBiens();
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biens de l'agence — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div id="breadcrumb" class="breadcrumb"><a href="/agences">&larr; Agences</a></div>
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+    <div id="contenu">
+      <p class="card-meta">Chargement des biens de l'agence...</p>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutBien,
+      getIdFromPath,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('agences');
+    afficherBandeauLectureSeule();
+
+    const agenceId = getIdFromPath(2);
+
+    async function charger() {
+      const conteneur = document.getElementById('contenu');
+      try {
+        const ag = await apiFetch(`/api/agences/${agenceId}`);
+        document.getElementById('breadcrumb').innerHTML = `
+          <a href="/agences">Agences</a> &rsaquo;
+          <a href="/agences/${ag.id}">${escapeHtml(ag.nom)}</a> &rsaquo;
+          Biens
+        `;
+
+        conteneur.innerHTML = `
+          <div class="page-header">
+            <div>
+              <h1>Biens de ${escapeHtml(ag.nom)}</h1>
+              <p class="page-subtitle">Relation 1-N : liste triée par ordre alphabétique sur le titre.</p>
+            </div>
+            <a href="/biens/nouveau?agence_id=${ag.id}" class="btn btn-primary">+ Ajouter un bien pour cette agence</a>
+          </div>
+          <div class="grid">
+            ${
+              ag.biens.length === 0
+                ? '<div class="card card-sable"><p>Aucun bien enregistré pour cette agence.</p></div>'
+                : ag.biens
+                    .map(
+                      (b) => `
+                  <article class="card">
+                    <span class="badge ${badgeStatutBien(b.statut)}">${escapeHtml(b.statut)}</span>
+                    <h2 class="card-title"><a href="/biens/${b.id}">${escapeHtml(b.titre)}</a></h2>
+                    <p>${escapeHtml(b.description)}</p>
+                    <div class="card-footer">
+                      <span class="prix">${formatPrix(b.prix)}</span>
+                      <a href="/biens/${b.id}" class="btn btn-secondary btn-sm">Détail du bien</a>
+                    </div>
+                  </article>
+                `
+                    )
+                    .join('')
+            }
+          </div>
+        `;
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    charger();
+  </script>
+</body>
+</html>

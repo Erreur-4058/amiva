@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tags métier — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Tags métier (Relation N-N)</h1>
+        <p class="page-subtitle">Liste triée par ordre alphabétique. Cliquez sur un tag pour voir tous ses biens associés.</p>
+      </div>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <div class="grid" style="grid-template-columns: 2fr 1fr; align-items: start;">
+      <section id="liste-tags" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+        <p class="card-meta">Chargement des tags...</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Créer un nouveau tag</h2>
+        <form id="form-tag">
+          <div class="form-group">
+            <label for="label">Libellé du tag</label>
+            <input type="text" id="label" class="form-control" required placeholder="ex: Terrasse panoramique" />
+          </div>
+          <button type="submit" class="btn btn-primary">Ajouter le tag</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('tags');
+    afficherBandeauLectureSeule();
+
+    async function chargerTags() {
+      const conteneur = document.getElementById('liste-tags');
+      try {
+        const tags = await apiFetch('/api/tags');
+        if (tags.length === 0) {
+          conteneur.innerHTML = '<div class="card"><p>Aucun tag enregistré.</p></div>';
+          return;
+        }
+
+        conteneur.innerHTML = tags
+          .map(
+            (t) => `
+          <article class="card">
+            <h2 class="card-title"><a href="/tags/${t.id}">${escapeHtml(t.label)}</a></h2>
+            <div class="card-footer">
+              <span class="badge badge-neutre">${t.nombre_biens} bien(s)</span>
+              <a href="/tags/${t.id}" class="btn btn-secondary btn-sm">Voir les biens</a>
+            </div>
+          </article>
+        `
+          )
+          .join('');
+      } catch (err) {
+        conteneur.innerHTML = `<div class="alert alert-erreur">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('form-tag').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('label');
+      try {
+        await apiFetch('/api/tags', {
+          method: 'POST',
+          body: JSON.stringify({ label: input.value.trim() }),
+        });
+        input.value = '';
+        afficherMessage('Tag créé avec succès.', 'succes');
+        chargerTags();
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    });
+
+    chargerTags();
+  </script>
+</body>
+</html>

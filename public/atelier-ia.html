@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier IA &amp; Prestations — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Atelier IA &amp; Prestations</h1>
+        <p class="page-subtitle">
+          Valorisation photo, Home staging virtuel, Vidéo IA à 100&nbsp;€ et Contrôle humain systématique.
+        </p>
+      </div>
+    </div>
+
+    <div id="auth-notice"></div>
+    <div id="feedback"></div>
+
+    <section class="workflow-steps">
+      <div class="workflow-step">
+        <strong>1. Valorisation photo (80 €)</strong>
+        <p class="card-meta">Correction luminosité, ciel bleu naturel, redressage perspectives.</p>
+      </div>
+      <div class="workflow-step">
+        <strong>2. Mise en scène virtuelle (140 €)</strong>
+        <p class="card-meta">Ameublement réaliste des pièces vides dans le respect des volumes.</p>
+      </div>
+      <div class="workflow-step">
+        <strong>3. Vidéo IA (100 €)</strong>
+        <p class="card-meta">Animation fluide des visuels pour annonces et réseaux sociaux.</p>
+      </div>
+      <div class="workflow-step">
+        <strong>4. Contrôle humain</strong>
+        <p class="card-meta">Vérification éthique « Valoriser sans tromper » avant livraison.</p>
+      </div>
+    </section>
+
+    <div class="grid" style="grid-template-columns: 2fr 1fr; align-items: start; margin-top: 1.5rem;">
+      <section class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Bien concerné</th>
+              <th>Prestation</th>
+              <th>Tarif</th>
+              <th>Statut</th>
+              <th>Évolution</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-prestations">
+            <tr><td colspan="5">Chargement des prestations...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Nouvelle commande IA</h2>
+        <form id="form-commande">
+          <div class="form-group">
+            <label for="bien_id">Bien immobilier</label>
+            <select id="bien_id" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="type_service">Service demandé</label>
+            <select id="type_service" class="form-control" required>
+              <option value="Valorisation photographique">Valorisation photographique (80 €)</option>
+              <option value="Mise en scène virtuelle">Mise en scène virtuelle (140 €)</option>
+              <option value="Création vidéo IA (100€)">Création vidéo IA (100€)</option>
+              <option value="Contenus réseaux sociaux">Contenus réseaux sociaux (90 €)</option>
+              <option value="Pack relance visuelle">Pack relance visuelle (220 €)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Créer la commande</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import {
+      initLayout,
+      apiFetch,
+      escapeHtml,
+      formatPrix,
+      badgeStatutCommande,
+      afficherMessage,
+      afficherBandeauLectureSeule,
+    } from '/js/common.js';
+
+    initLayout('atelier-ia');
+    afficherBandeauLectureSeule();
+
+    const STATUTS = ['En attente', 'En cours IA', 'Contrôle humain', 'Livré'];
+
+    async function chargerAtelier() {
+      try {
+        const [prestations, biens] = await Promise.all([
+          apiFetch('/api/prestations'),
+          apiFetch('/api/biens'),
+        ]);
+
+        const selectBien = document.getElementById('bien_id');
+        selectBien.innerHTML = biens
+          .map((b) => `<option value="${b.id}">${escapeHtml(b.titre)}</option>`)
+          .join('');
+
+        const tbody = document.getElementById('tbody-prestations');
+        if (prestations.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5">Aucune prestation commandée.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = prestations
+          .map(
+            (p) => `
+          <tr>
+            <td>
+              ${
+                p.bien
+                  ? `<a href="/biens/${p.bien.id}"><strong>${escapeHtml(p.bien.titre)}</strong></a>`
+                  : 'Bien inconnu'
+              }
+            </td>
+            <td>${escapeHtml(p.type_service)}</td>
+            <td>${formatPrix(p.prix)}</td>
+            <td><span class="badge ${badgeStatutCommande(p.statut_commande)}">${escapeHtml(p.statut_commande)}</span></td>
+            <td>
+              <select class="form-control select-statut" data-id="${p.id}" style="min-width: 155px;">
+                ${STATUTS.map(
+                  (s) =>
+                    `<option value="${s}" ${s === p.statut_commande ? 'selected' : ''}>${s}</option>`
+                ).join('')}
+              </select>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        document.querySelectorAll('.select-statut').forEach((sel) => {
+          sel.addEventListener('change', async () => {
+            try {
+              await apiFetch(`/api/prestations/${sel.dataset.id}/statut`, {
+                method: 'PATCH',
+                body: JSON.stringify({ statut_commande: sel.value }),
+              });
+              afficherMessage('Statut mis à jour.', 'succes');
+              chargerAtelier();
+            } catch (err) {
+              afficherMessage(err.message, 'erreur');
+              chargerAtelier();
+            }
+          });
+        });
+      } catch (err) {
+        afficherMessage(err.message, 'erreur');
+      }
+    }
+
+    document
+      .getElementById('form-commande')
+      .addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await apiFetch('/api/prestations', {
+            method: 'POST',
+            body: JSON.stringify({
+              bien_id: Number(document.getElementById('bien_id').value),
+              type_service: document.getElementById('type_service').value,
+            }),
+          });
+          afficherMessage('Commande créée dans l’Atelier IA.', 'succes');
+          chargerAtelier();
+        } catch (err) {
+          afficherMessage(err.message, 'erreur');
+        }
+      });
+
+    chargerAtelier();
+  </script>
+</body>
+</html>

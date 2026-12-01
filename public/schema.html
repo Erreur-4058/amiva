@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schéma du Projet — AMIVA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Schéma relationnel &amp; Architecture AMIVA</h1>
+        <p class="page-subtitle">
+          Vue pédagogique du modèle conceptuel/logique (MCD/MLD), des cardinalités 1-N / N-N et du flux de traitement.
+        </p>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom: 1.5rem; overflow-x: auto;">
+      <h2 class="card-title">1. Modèle Logique de Données (MySQL 8 + Drizzle ORM)</h2>
+      <svg viewBox="0 0 980 390" width="100%" style="max-width: 960px; display: block; margin: 1rem auto;" role="img" aria-label="Schéma relationnel AMIVA">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#8C6B3B" />
+          </marker>
+        </defs>
+
+        <!-- AGENCES -->
+        <rect x="20" y="30" width="210" height="145" rx="8" fill="#F4EFE6" stroke="#B08D57" stroke-width="2" />
+        <rect x="20" y="30" width="210" height="34" rx="8" fill="#2B2D2F" />
+        <text x="125" y="52" text-anchor="middle" fill="#FBF9F5" font-weight="bold" font-size="14">agences (Entité A)</text>
+        <text x="34" y="84" fill="#2B2D2F" font-size="12">PK id (INT)</text>
+        <text x="34" y="104" fill="#2B2D2F" font-size="12">nom (VARCHAR)</text>
+        <text x="34" y="124" fill="#2B2D2F" font-size="12">email (VARCHAR)</text>
+        <text x="34" y="144" fill="#2B2D2F" font-size="12">telephone (VARCHAR)</text>
+        <text x="34" y="164" fill="#2B2D2F" font-size="12">ville (VARCHAR)</text>
+
+        <!-- BIENS -->
+        <rect x="330" y="20" width="240" height="175" rx="8" fill="#FFFFFF" stroke="#B08D57" stroke-width="2" />
+        <rect x="330" y="20" width="240" height="34" rx="8" fill="#2B2D2F" />
+        <text x="450" y="42" text-anchor="middle" fill="#FBF9F5" font-weight="bold" font-size="14">biens (Entité B)</text>
+        <text x="344" y="74" fill="#2B2D2F" font-size="12">PK id (INT)</text>
+        <text x="344" y="94" fill="#2B2D2F" font-size="12">titre (VARCHAR)</text>
+        <text x="344" y="114" fill="#2B2D2F" font-size="12">description (TEXT)</text>
+        <text x="344" y="134" fill="#2B2D2F" font-size="12">prix (INT)</text>
+        <text x="344" y="154" fill="#2B2D2F" font-size="12">statut, mis_en_avant</text>
+        <text x="344" y="176" fill="#8C6B3B" font-weight="bold" font-size="12">FK agence_id &rarr; agences.id</text>
+
+        <!-- PRESTATIONS -->
+        <rect x="690" y="20" width="260" height="145" rx="8" fill="#F4EFE6" stroke="#B08D57" stroke-width="2" />
+        <rect x="690" y="20" width="260" height="34" rx="8" fill="#2B2D2F" />
+        <text x="820" y="42" text-anchor="middle" fill="#FBF9F5" font-weight="bold" font-size="14">prestations (Atelier IA)</text>
+        <text x="704" y="74" fill="#2B2D2F" font-size="12">PK id (INT)</text>
+        <text x="704" y="94" fill="#2B2D2F" font-size="12">type_service (VARCHAR)</text>
+        <text x="704" y="114" fill="#2B2D2F" font-size="12">prix (INT)</text>
+        <text x="704" y="134" fill="#2B2D2F" font-size="12">statut_commande (VARCHAR)</text>
+        <text x="704" y="154" fill="#8C6B3B" font-weight="bold" font-size="12">FK bien_id &rarr; biens.id</text>
+
+        <!-- BIEN_TAG -->
+        <rect x="345" y="250" width="210" height="105" rx="8" fill="#FBF2DE" stroke="#B08D57" stroke-width="2" />
+        <rect x="345" y="250" width="210" height="32" rx="8" fill="#8C6B3B" />
+        <text x="450" y="271" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-size="13">bien_tag (Liaison N-N)</text>
+        <text x="358" y="304" fill="#2B2D2F" font-size="12">PK/FK bien_id &rarr; biens.id</text>
+        <text x="358" y="326" fill="#2B2D2F" font-size="12">PK/FK tag_id &rarr; tags.id</text>
+        <text x="358" y="344" fill="#575A5E" font-size="11">Clé composite (bien_id, tag_id)</text>
+
+        <!-- TAGS -->
+        <rect x="690" y="250" width="260" height="105" rx="8" fill="#FFFFFF" stroke="#B08D57" stroke-width="2" />
+        <rect x="690" y="250" width="260" height="32" rx="8" fill="#2B2D2F" />
+        <text x="820" y="271" text-anchor="middle" fill="#FBF9F5" font-weight="bold" font-size="14">tags</text>
+        <text x="704" y="306" fill="#2B2D2F" font-size="12">PK id (INT)</text>
+        <text x="704" y="328" fill="#2B2D2F" font-size="12">label (VARCHAR, UNIQUE)</text>
+
+        <!-- UTILISATEURS -->
+        <rect x="20" y="235" width="210" height="120" rx="8" fill="#F4EFE6" stroke="#575A5E" stroke-width="1.5" />
+        <rect x="20" y="235" width="210" height="32" rx="8" fill="#575A5E" />
+        <text x="125" y="256" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-size="13">utilisateurs (Auth JWT)</text>
+        <text x="34" y="290" fill="#2B2D2F" font-size="12">PK id, email (UNIQUE)</text>
+        <text x="34" y="310" fill="#2B2D2F" font-size="12">mot_de_passe (bcrypt)</text>
+        <text x="34" y="330" fill="#2B2D2F" font-size="12">nom, role</text>
+
+        <!-- Lignes de relations -->
+        <line x1="230" y1="100" x2="325" y2="100" stroke="#8C6B3B" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="278" y="90" text-anchor="middle" fill="#8C6B3B" font-weight="bold" font-size="12">1 - N</text>
+
+        <line x1="570" y1="95" x2="685" y2="95" stroke="#8C6B3B" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="628" y="85" text-anchor="middle" fill="#8C6B3B" font-weight="bold" font-size="12">1 - N</text>
+
+        <line x1="450" y1="195" x2="450" y2="245" stroke="#8C6B3B" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="476" y="225" fill="#8C6B3B" font-weight="bold" font-size="12">1 - N</text>
+
+        <line x1="690" y1="302" x2="560" y2="302" stroke="#8C6B3B" stroke-width="2" marker-end="url(#arrow)" />
+        <text x="625" y="292" text-anchor="middle" fill="#8C6B3B" font-weight="bold" font-size="12">1 - N</text>
+      </svg>
+    </section>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-bottom: 1.5rem;">
+      <article class="card">
+        <h2 class="card-title">Relations 1-N (Un-à-Plusieurs)</h2>
+        <p>
+          <strong>Agences &rarr; Biens :</strong> Une agence immobilière possède plusieurs biens via la clé étrangère
+          <code>biens.agence_id</code> (<code>ON DELETE CASCADE</code>).
+        </p>
+        <p style="margin: 0;">
+          <strong>Biens &rarr; Prestations :</strong> Un bien peut commander plusieurs services de l'Atelier IA via
+          <code>prestations.bien_id</code>.
+        </p>
+      </article>
+
+      <article class="card">
+        <h2 class="card-title">Relation N-N (Plusieurs-à-Plusieurs)</h2>
+        <p>
+          <strong>Biens &harr; Tags :</strong> Un bien peut recevoir plusieurs tags et un tag qualifie plusieurs biens.
+          La table de jonction <code>bien_tag</code> porte une clé primaire composite <code>(bien_id, tag_id)</code>.
+        </p>
+        <p style="margin: 0;">
+          Navigable des deux côtés : fiche <a href="/biens">Bien</a> et fiche <a href="/tags">Tag</a>.
+        </p>
+      </article>
+    </div>
+
+    <section class="card card-sable">
+      <h2 class="card-title">2. Flux de traitement Atelier IA (« Valoriser sans tromper »)</h2>
+      <div class="workflow-steps">
+        <div class="workflow-step">
+          <strong>Étape 1 · En attente</strong>
+          <p class="card-meta">Réception des photos brutes du bien depuis l'agence.</p>
+        </div>
+        <div class="workflow-step">
+          <strong>Étape 2 · En cours IA</strong>
+          <p class="card-meta">Traitement IA (luminosité, home staging virtuel ou vidéo 100 €).</p>
+        </div>
+        <div class="workflow-step">
+          <strong>Étape 3 · Contrôle humain</strong>
+          <p class="card-meta">Relecture par un opérateur AMIVA pour garantir la fidélité au bien réel.</p>
+        </div>
+        <div class="workflow-step">
+          <strong>Étape 4 · Livré</strong>
+          <p class="card-meta">Mise à disposition des visuels validés à l'agence partenaire.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer"></div>
+
+  <script type="module">
+    import { initLayout } from '/js/common.js';
+    initLayout('schema');
+  </script>
+</body>
+</html>
