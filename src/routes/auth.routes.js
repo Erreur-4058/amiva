@@ -14,7 +14,12 @@ const router = Router();
 router.post('/login', async (req, res, next) => {
   try {
     const { email, mot_de_passe } = req.body;
-    if (!email || !mot_de_passe) {
+    if (
+      typeof email !== 'string' ||
+      typeof mot_de_passe !== 'string' ||
+      !email.trim() ||
+      !mot_de_passe
+    ) {
       return res.status(400).json({
         erreur: 'Veuillez renseigner votre adresse email et votre mot de passe.',
       });

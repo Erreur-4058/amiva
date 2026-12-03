@@ -6,6 +6,52 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
+const LIMITES_AGENCE = [
+  { champ: 'nom', label: 'Le nom', max: 150 },
+  { champ: 'email', label: "L'email", max: 150 },
+  { champ: 'telephone', label: 'Le téléphone', max: 30 },
+  { champ: 'ville', label: 'La ville', max: 100 },
+];
+
+/**
+ * Valide et nettoie les champs d'une agence selon les contraintes du schéma SQL.
+ */
+function validerAgencePayload(body = {}) {
+  const { nom, email, telephone, ville } = body;
+  if (
+    typeof nom !== 'string' ||
+    typeof email !== 'string' ||
+    typeof telephone !== 'string' ||
+    typeof ville !== 'string' ||
+    !nom.trim() ||
+    !email.trim() ||
+    !telephone.trim() ||
+    !ville.trim()
+  ) {
+    return {
+      erreur:
+        'Tous les champs (nom, email, téléphone, ville) sont obligatoires.',
+    };
+  }
+
+  const valeurs = {
+    nom: nom.trim(),
+    email: email.trim(),
+    telephone: telephone.trim(),
+    ville: ville.trim(),
+  };
+
+  for (const { champ, label, max } of LIMITES_AGENCE) {
+    if (valeurs[champ].length > max) {
+      return {
+        erreur: `${label} ne doit pas dépasser ${max} caractères.`,
+      };
+    }
+  }
+
+  return { valeurs };
+}
+
 /**
  * GET /api/agences
  * Liste toutes les agences triées par ordre alphabétique sur `nom`,
@@ -75,20 +121,12 @@ router.get('/:id', async (req, res, next) => {
  */
 router.post('/', requireAuth, async (req, res, next) => {
   try {
-    const { nom, email, telephone, ville } = req.body;
-    if (!nom?.trim() || !email?.trim() || !telephone?.trim() || !ville?.trim()) {
-      return res.status(400).json({
-        erreur:
-          'Tous les champs (nom, email, téléphone, ville) sont obligatoires.',
-      });
+    const { erreur, valeurs } = validerAgencePayload(req.body);
+    if (erreur) {
+      return res.status(400).json({ erreur });
     }
 
-    const [result] = await db.insert(agences).values({
-      nom: nom.trim(),
-      email: email.trim(),
-      telephone: telephone.trim(),
-      ville: ville.trim(),
-    });
+    const [result] = await db.insert(agences).values(valeurs);
 
     const [nouvelleAgence] = await db
       .select()
@@ -112,12 +150,9 @@ router.put('/:id', requireAuth, async (req, res, next) => {
       return res.status(400).json({ erreur: 'Identifiant agence invalide.' });
     }
 
-    const { nom, email, telephone, ville } = req.body;
-    if (!nom?.trim() || !email?.trim() || !telephone?.trim() || !ville?.trim()) {
-      return res.status(400).json({
-        erreur:
-          'Tous les champs (nom, email, téléphone, ville) sont obligatoires.',
-      });
+    const { erreur, valeurs } = validerAgencePayload(req.body);
+    if (erreur) {
+      return res.status(400).json({ erreur });
     }
 
     const [existante] = await db
@@ -130,12 +165,7 @@ router.put('/:id', requireAuth, async (req, res, next) => {
 
     await db
       .update(agences)
-      .set({
-        nom: nom.trim(),
-        email: email.trim(),
-        telephone: telephone.trim(),
-        ville: ville.trim(),
-      })
+      .set(valeurs)
       .where(eq(agences.id, id));
 
     const [agenceMaj] = await db

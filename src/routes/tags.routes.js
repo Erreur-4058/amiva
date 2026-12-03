@@ -82,11 +82,17 @@ router.get('/:id', async (req, res, next) => {
  */
 router.post('/', requireAuth, async (req, res, next) => {
   try {
-    const label = req.body?.label?.trim();
+    const rawLabel = req.body?.label;
+    const label = typeof rawLabel === 'string' ? rawLabel.trim() : '';
     if (!label) {
       return res
         .status(400)
         .json({ erreur: 'Le libellé du tag est obligatoire.' });
+    }
+    if (label.length > 80) {
+      return res
+        .status(400)
+        .json({ erreur: 'Le libellé du tag ne doit pas dépasser 80 caractères.' });
     }
 
     const existant = await db.select().from(tags).where(eq(tags.label, label));

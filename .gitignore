@@ -4,9 +4,11 @@ drizzle/
 
 message.txt
 test-results
-playwright-report
-tests/e2e
+
+
 playwright.config.js
 readme web.md
 
 prompt_de_g_n_ration_du_projet_amiva.md
+summary.json
+

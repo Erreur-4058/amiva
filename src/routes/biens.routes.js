@@ -7,6 +7,55 @@ import { requireAuth } from '../middleware/auth.js';
 const router = Router();
 
 const STATUTS_VALIDES = ['En vente', 'Sous compromis', 'Vendu'];
+const MAX_INT_SQL = 2147483647;
+
+/**
+ * Valide les champs principaux d'un bien immobilier selon les contraintes du schéma SQL.
+ */
+function validerBienPayload(body = {}) {
+  const { titre, description, prix, agence_id } = body;
+  if (
+    typeof titre !== 'string' ||
+    typeof description !== 'string' ||
+    !titre.trim() ||
+    !description.trim() ||
+    prix === undefined ||
+    !agence_id
+  ) {
+    return {
+      erreur:
+        'Les champs titre, description, prix et agence propriétaire sont obligatoires.',
+    };
+  }
+
+  const titreNettoye = titre.trim();
+  if (titreNettoye.length > 200) {
+    return {
+      erreur: 'Le titre ne doit pas dépasser 200 caractères.',
+    };
+  }
+
+  const prixInt = Number(prix);
+  if (!Number.isInteger(prixInt) || prixInt < 0 || prixInt > MAX_INT_SQL) {
+    return {
+      erreur: 'Le prix doit être un entier positif valide.',
+    };
+  }
+
+  const agenceIdInt = Number(agence_id);
+  if (!Number.isInteger(agenceIdInt) || agenceIdInt <= 0) {
+    return { erreur: 'Identifiant agence invalide.' };
+  }
+
+  return {
+    valeurs: {
+      titre: titreNettoye,
+      description: description.trim(),
+      prix: prixInt,
+      agenceIdInt,
+    },
+  };
+}
 
 /**
  * Helper interne : enrichit une liste de biens avec leur agence, leurs tags
@@ -122,24 +171,13 @@ router.get('/:id', async (req, res, next) => {
  */
 router.post('/', requireAuth, async (req, res, next) => {
   try {
-    const { titre, description, prix, statut, mis_en_avant, agence_id, tagIds } =
-      req.body;
-
-    if (!titre?.trim() || !description?.trim() || prix === undefined || !agence_id) {
-      return res.status(400).json({
-        erreur:
-          'Les champs titre, description, prix et agence propriétaire sont obligatoires.',
-      });
+    const { statut, mis_en_avant, tagIds } = req.body;
+    const { erreur, valeurs } = validerBienPayload(req.body);
+    if (erreur) {
+      return res.status(400).json({ erreur });
     }
 
-    const prixInt = Number(prix);
-    if (!Number.isInteger(prixInt) || prixInt < 0) {
-      return res
-        .status(400)
-        .json({ erreur: 'Le prix doit être un entier positif.' });
-    }
-
-    const agenceIdInt = Number(agence_id);
+    const { titre, description, prix, agenceIdInt } = valeurs;
     const [agence] = await db
       .select()
       .from(agences)
@@ -153,9 +191,9 @@ router.post('/', requireAuth, async (req, res, next) => {
     const statutFinal = STATUTS_VALIDES.includes(statut) ? statut : 'En vente';
 
     const [result] = await db.insert(biens).values({
-      titre: titre.trim(),
-      description: description.trim(),
-      prix: prixInt,
+      titre,
+      description,
+      prix,
       statut: statutFinal,
       mis_en_avant: Boolean(mis_en_avant),
       agence_id: agenceIdInt,
@@ -200,24 +238,13 @@ router.put('/:id', requireAuth, async (req, res, next) => {
       return res.status(404).json({ erreur: 'Bien immobilier introuvable.' });
     }
 
-    const { titre, description, prix, statut, mis_en_avant, agence_id, tagIds } =
-      req.body;
-
-    if (!titre?.trim() || !description?.trim() || prix === undefined || !agence_id) {
-      return res.status(400).json({
-        erreur:
-          'Les champs titre, description, prix et agence propriétaire sont obligatoires.',
-      });
+    const { statut, mis_en_avant, tagIds } = req.body;
+    const { erreur, valeurs } = validerBienPayload(req.body);
+    if (erreur) {
+      return res.status(400).json({ erreur });
     }
 
-    const prixInt = Number(prix);
-    if (!Number.isInteger(prixInt) || prixInt < 0) {
-      return res
-        .status(400)
-        .json({ erreur: 'Le prix doit être un entier positif.' });
-    }
-
-    const agenceIdInt = Number(agence_id);
+    const { titre, description, prix, agenceIdInt } = valeurs;
     const [agence] = await db
       .select()
       .from(agences)
@@ -235,9 +262,9 @@ router.put('/:id', requireAuth, async (req, res, next) => {
     await db
       .update(biens)
       .set({
-        titre: titre.trim(),
-        description: description.trim(),
-        prix: prixInt,
+        titre,
+        description,
+        prix,
         statut: statutFinal,
         mis_en_avant: Boolean(mis_en_avant),
         agence_id: agenceIdInt,

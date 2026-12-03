@@ -81,6 +81,17 @@ app.use((_req, res) => {
 
 // Middleware global de gestion d'erreurs Express
 app.use((err, _req, res, _next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ erreur: 'Corps de requête JSON invalide.' });
+  }
+
+  const sqlCode = err?.code || err?.cause?.code;
+  if (sqlCode === 'ER_DATA_TOO_LONG' || sqlCode === 'ER_WARN_DATA_OUT_OF_RANGE') {
+    return res.status(400).json({
+      erreur: 'Une ou plusieurs valeurs dépassent la taille maximale autorisée.',
+    });
+  }
+
   console.error('[ERREUR SERVEUR]', err);
   res.status(500).json({
     erreur: 'Une erreur interne est survenue sur le serveur.',
