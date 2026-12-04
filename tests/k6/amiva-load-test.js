@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check, group, sleep } from 'k6';
 
-const BASE_URL = __ENV.BASE_URL || 'http://10.10.10.3:3000';
+const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:3000';
 
 const SERVICES_IA = [
   'Valorisation photographique',
